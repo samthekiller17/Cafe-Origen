@@ -294,3 +294,11 @@ Se decide mantener **`totalCiudadUnaPasada`** como la implementación principal 
 
 - **Recursos**: En un servidor con memoria limitada como el del marketplace, evitar 3 arreglos intermedios y copias de objetos con `...venta` reduce la memoria adicional de $O(n)$ a $O(1)$ y casi triplica la velocidad (`0.75 ms` frente a `2.13 ms` con 10.000 ventas).
 - **Legibilidad**: Un `for...of` de 10 líneas con una condición clara sigue siendo muy fácil de leer y mantener, logrando un balance superior entre claridad y eficiencia en memoria.
+
+
+---
+
+## MiniReto 8: Revisión de pares del informe de rendimiento (v0.2)
+
+- **Observación recibida**: *“En la tabla de `RENDIMIENTO.md`, `topProductosPorValor` aparece como $O(n + p \log p)$, ¿no debería ser simplemente $O(n \log n)$ si ordena con `sort`?”*
+- **Respuesta documentada**: No es $O(n \log n)$ porque el `.sort()` **no ordena las `n` ventas**, sino las entradas del diccionario de productos únicos (`Object.entries(totales)`), cuyo tamaño es $p$ (la cantidad de productos distintos del catálogo, por ejemplo 5 u 8 productos). Por eso el recorrido de ventas cuesta $O(n)$ y el ordenamiento solo cuesta $O(p \log p)$. Como en Café Origen $p$ es muy pequeño y fijo respecto a $n$, en la práctica domina $O(n)$; solo llegaría a $O(n \log n)$ en un caso extremo teórico donde cada venta tuviera un producto completamente distinto ($p = n$). Se dejó explícito el desglose $O(n + p \log p)$ en `RENDIMIENTO.md` para mayor precisión técnica.
