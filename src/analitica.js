@@ -475,6 +475,93 @@ function clientesRecurrentesMap(ventas) {
   return recurrentes;
 }
 
+// ============================================================================
+// MINIRRETO 10: Combos de regalo (complementos) y frecuencias con Map
+// ============================================================================
+
+function comboRegaloBruto(catalogo, valor) {
+  for (let i = 0; i < catalogo.length; i++) {
+    for (let j = i + 1; j < catalogo.length; j++) {
+      if (catalogo[i].precio + catalogo[j].precio === valor) {
+        return [catalogo[i], catalogo[j]];
+      }
+    }
+  }
+  return null;
+}
+
+function comboRegalo(catalogo, valor) {
+  const vistosPorPrecio = new Map();
+
+  for (const item of catalogo) {
+    const complemento = valor - item.precio;
+    if (vistosPorPrecio.has(complemento)) {
+      return [vistosPorPrecio.get(complemento), item];
+    }
+    if (!vistosPorPrecio.has(item.precio)) {
+      vistosPorPrecio.set(item.precio, item);
+    }
+  }
+
+  return null;
+}
+
+function productoEstrellaPorCiudad(ventas) {
+  const frecuenciasPorCiudad = new Map();
+
+  for (const venta of ventas) {
+    if (venta.cantidad <= 0) continue;
+    const ciudad = normalizarCiudad(venta.ciudad);
+
+    if (!frecuenciasPorCiudad.has(ciudad)) {
+      frecuenciasPorCiudad.set(ciudad, new Map());
+    }
+
+    const conteoProductos = frecuenciasPorCiudad.get(ciudad);
+    conteoProductos.set(
+      venta.producto,
+      (conteoProductos.get(venta.producto) || 0) + 1
+    );
+  }
+
+  const resultado = {};
+  for (const [ciudad, conteoProductos] of frecuenciasPorCiudad) {
+    let estrella = null;
+    let maxApariciones = 0;
+
+    // Regla de desempate: comparación estricta (>), conserva el primer producto
+    // que alcanzó la frecuencia máxima en esa ciudad.
+    for (const [producto, apariciones] of conteoProductos) {
+      if (apariciones > maxApariciones) {
+        maxApariciones = apariciones;
+        estrella = producto;
+      }
+    }
+
+    resultado[ciudad] = { producto: estrella, apariciones: maxApariciones };
+  }
+
+  return resultado;
+}
+
+function primerClienteUnico(ventas) {
+  const conteo = new Map();
+
+  for (const venta of ventas) {
+    if (venta.cantidad <= 0) continue;
+    conteo.set(venta.cliente, (conteo.get(venta.cliente) || 0) + 1);
+  }
+
+  for (const venta of ventas) {
+    if (venta.cantidad <= 0) continue;
+    if (conteo.get(venta.cliente) === 1) {
+      return venta.cliente;
+    }
+  }
+
+  return null;
+}
+
 module.exports = {
   valorVenta,
   totalVendido,
@@ -499,4 +586,8 @@ module.exports = {
   clientesRecurrentesSet,
   comprasPorCliente,
   clientesRecurrentesMap,
+  comboRegaloBruto,
+  comboRegalo,
+  productoEstrellaPorCiudad,
+  primerClienteUnico,
 };

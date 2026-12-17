@@ -349,3 +349,51 @@ Se decide mantener **`totalCiudadUnaPasada`** como la implementación principal 
 ### Intercambio tiempo vs. memoria (*time–space tradeoff*)
 
 La optimización cambia tiempo de CPU por memoria adicional **$O(n)$**: tanto `Set` (`vistos` + `recurrentes`) como `Map` (`conteo`) almacenan en RAM una entrada por cada cliente distinto (en el peor caso, hasta $n$ clientes). Este uso de memoria es completamente asumible y muy inferior a bloquear el procesador durante decenas de segundos o minutos; además, `comprasPorCliente(ventas)` aporta valor adicional al permitir consultar cuántas compras hizo cada cliente sin recalcular.
+
+
+---
+
+## MiniReto 10: Combos de regalo y frecuencias con `Map`
+
+### Catálogo y combos de regalo (`comboRegaloBruto` vs. `comboRegalo`)
+
+- **Fuerza bruta (`comboRegaloBruto`)**: Prueba todos los pares `(i, j)` con `j = i + 1`, haciendo hasta $\frac{m(m-1)}{2}$ comparaciones → **$O(m^2)$** en tiempo y **$O(1)$** en espacio (siendo $m$ el tamaño del catálogo).
+- **Optimizada (`comboRegalo`)**: Recorre el catálogo **una sola vez** guardando `precio -> producto` en un `Map` y consultando en $O(1)$ promedio si existe el complemento `valor - item.precio`.
+
+#### Resultados de prueba (`node src/probar-combos-frecuencias.js`)
+
+- **`$87.000`**: `Origen Huila 500 g ($42.000) + Origen Sierra 500 g ($45.000)`
+- **`$61.000`**: `Origen Nariño 250 g ($26.000) + Taza de cerámica ($35.000)`
+- **`$50.000`** (sin solución): `null`
+
+#### Traza de `comboRegalo(catalogo, 87000)`
+
+| Paso | Producto actual | Precio | Complemento (`87000 - precio`) | ¿Existe en `Map`? | Estado de `vistosPorPrecio` después del paso |
+| :---: | :--- | ---: | ---: | :---: | :--- |
+| 1 | Origen Nariño 250 g | 26.000 | 61.000 | No | `{ 26000 → Nariño 250 g }` |
+| 2 | Origen Huila 500 g | 42.000 | 45.000 | No | `{ 26000 → Nariño 250 g, 42000 → Huila 500 g }` |
+| 3 | Origen Sierra 500 g | 45.000 | 42.000 | **Sí** (`Huila 500 g`) | Retorna `[Origen Huila 500 g, Origen Sierra 500 g]` |
+
+### Producto estrella por ciudad (`productoEstrellaPorCiudad`)
+
+- Construye un `Map` externo por ciudad normalizada, donde cada valor es un `Map` interno `producto -> apariciones` (ignorando ventas con `cantidad <= 0`).
+- **Regla de desempate**: Se usa comparación estricta (`apariciones > maxApariciones`). En caso de empate (como ocurre en **Cali**, donde `Prensa francesa` y `Origen Sierra 500 g` tienen 1 venta válida cada uno), se conserva el **primer producto que apareció en el historial** (`Prensa francesa`).
+- Resultados con los datos del Día 1:
+  - `medellín`: `Origen Huila 500 g` (2 apariciones)
+  - `bogotá`: `Origen Nariño 250 g` (3 apariciones)
+  - `cali`: `Prensa francesa` (1 aparición — empate con `Origen Sierra 500 g`)
+  - `pereira`: `Origen Huila 500 g` (1 aparición)
+
+### Primer cliente único (`primerClienteUnico`)
+
+- Usa dos recorridos lineales y un `Map`: el primero cuenta cuántas compras válidas hizo cada cliente; el segundo vuelve a recorrer `ventas` en su orden original y devuelve el primer cliente cuyo conteo sea exactamente `1` (o `null` si no existe / arreglo vacío).
+- Resultado con los datos del Día 1: **`C04`** (venta ID 5; `C01`, `C02` y `C03` compraron más de una vez).
+
+### Clasificación de complejidad
+
+| Función | Tiempo | Espacio | Justificación |
+| :--- | :---: | :---: | :--- |
+| `comboRegaloBruto` | **$O(m^2)$** | **$O(1)$** | Doble ciclo sobre los $m$ productos del catálogo. |
+| `comboRegalo` | **$O(m)$** (lineal en el catálogo) | **$O(m)$** | Recorre el catálogo una sola vez con búsquedas e inserciones $O(1)$ en un `Map`. |
+| `productoEstrellaPorCiudad` | **$O(n)$** | **$O(c \cdot p)$** (acotado por $O(n)$) | Recorre las $n$ ventas una vez actualizando mapas en $O(1)$, y luego recorre a lo sumo $c \cdot p \le n$ pares ciudad-producto para hallar el máximo de cada ciudad. |
+| `primerClienteUnico` | **$O(n)$** | **$O(n)$** | Dos recorridos secuenciales sobre las $n$ ventas ($O(2n) = O(n)$) usando un `Map` con a lo sumo $n$ clientes distintos. |
