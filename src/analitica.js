@@ -398,6 +398,41 @@ function clientesRecurrentes(ventas) {
   return recurrentes;
 }
 
+// ============================================================================
+// MINIRRETO 7: Cadena de métodos vs. recorrido único (tiempo y espacio)
+// ============================================================================
+
+function totalCiudadCadena(ventas, ciudad) {
+  const ciudadBuscada = normalizarCiudad(ciudad);
+
+  return ventas
+    .map((venta) => ({
+      ...venta,
+      ciudad: normalizarCiudad(venta.ciudad),
+    }))
+    .filter(
+      (venta) => venta.cantidad > 0 && venta.ciudad === ciudadBuscada
+    )
+    .map((venta) => valorVenta(venta))
+    .reduce((total, valor) => total + valor, 0);
+}
+
+function totalCiudadUnaPasada(ventas, ciudad) {
+  const ciudadBuscada = normalizarCiudad(ciudad);
+  let total = 0;
+
+  for (const venta of ventas) {
+    if (
+      venta.cantidad > 0 &&
+      normalizarCiudad(venta.ciudad) === ciudadBuscada
+    ) {
+      total += valorVenta(venta);
+    }
+  }
+
+  return total;
+}
+
 module.exports = {
   valorVenta,
   totalVendido,
@@ -417,4 +452,6 @@ module.exports = {
   ventaMayorContado,
   totalPorCiudadContado,
   clientesRecurrentes,
+  totalCiudadCadena,
+  totalCiudadUnaPasada,
 };

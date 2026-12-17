@@ -237,3 +237,60 @@ Dentro del doble ciclo, cada vez que dos ventas coinciden en `cliente`, se ejecu
 ### Conclusión para la gerente (lenguaje de negocio)
 
 El reporte de clientes recurrentes se vuelve muy lento porque la forma en que busca repetidos es como tomar cada factura del año y compararla, una por una, contra todas las demás facturas del archivo. Con 12 facturas eso implica solo 66 comparaciones y es instantáneo; pero con 100.000 facturas implica casi 5.000 millones de comparaciones (tardando más de 43 segundos), y con un millón de ventas tomaría más de una hora. El problema no es la computadora ni el tamaño de los datos, sino el método de comparación manual; podemos cambiar la estrategia para revisar cada factura una sola vez y obtener el mismo resultado en menos de un segundo.
+
+
+---
+
+## MiniReto 7: Tiempo, memoria y cadenas de métodos
+
+### Verificación con 10.000 ventas (`node src/comparar-ciudad.js`)
+
+Al probar ambas versiones con el mismo arreglo generado de `10.000` ventas para `"Medellín"`:
+
+- `totalCiudadCadena`: `$780.866.000` (`2.129 ms`)
+- `totalCiudadUnaPasada`: `$780.866.000` (`0.748 ms`)
+- **Resultado**: `OK` (ambas producen exactamente el mismo valor).
+
+### Comparación de recorridos y arreglos intermedios
+
+| Versión | Recorridos completos | Arreglos nuevos creados | Complejidad temporal | Complejidad espacial |
+| :--- | :---: | :---: | :---: | :---: |
+| `totalCiudadCadena` | **4** (`map`, `filter`, `map`, `reduce`) | **3** (uno por el primer `map` + copias de objetos, uno por `filter` y uno por el segundo `map`) | **$O(n)$** | **$O(n)$** |
+| `totalCiudadUnaPasada` | **1** (`for...of`) | **0** (solo acumulador numérico y cadena normalizada) | **$O(n)$** | **$O(1)$** |
+
+### ¿Por qué ambas son $O(n)$ en tiempo si una recorre 4 veces?
+
+En la notación Big O se mide cómo crece el trabajo a medida que $n \to \infty$ y, por las **reglas de simplificación**, se eliminan los factores constantes multiplicativos:
+
+$$O(4n) = O(n)$$
+
+Tanto recorrer `n` elementos una vez como recorrerlos cuatro veces crecen de forma lineal (si `n` se multiplica por 10, ambas se multiplican por 10). Sin embargo, en la práctica el factor constante y la asignación de 3 arreglos intermedios sí impactan en la memoria (presionan al recolector de basura) y hacen que la cadena tarde casi 3 veces más.
+
+### Clasificación de complejidad espacial de todas las funciones del motor
+
+| Función | Espacio adicional | Justificación |
+| :--- | :---: | :--- |
+| `valorVenta` | **$O(1)$** | Solo realiza una multiplicación y devuelve un número. |
+| `primeraVenta` | **$O(1)$** | Devuelve una referencia al primer elemento sin copiar el arreglo. |
+| `totalVendido` | **$O(1)$** | Un único acumulador numérico `total`. |
+| `unidadesVendidas` | **$O(1)$** | Un único acumulador numérico `total`. |
+| `ventaMayor` | **$O(1)$** | Solo guarda una referencia al objeto con mayor valor (`mayor`). |
+| `ticketPromedio` | **$O(1)$** | Dos variables escalares (`total` y `cantidadVentas`). |
+| `ventasPorCiudad` | **$O(1)$** | Un acumulador numérico y una cadena normalizada. |
+| `totalCiudadUnaPasada` | **$O(1)$** | Un solo ciclo con acumulador escalar, sin arreglos intermedios. |
+| `totalVendidoM` | **$O(n)$** | `filter` y `map` crean arreglos intermedios de hasta $n$ elementos. |
+| `unidadesVendidasM` | **$O(n)$** | `filter` y `map` crean arreglos intermedios proporcionales a $n$. |
+| `ventasPorCiudadM` | **$O(n)$** | `filter` y `map` crean arreglos intermedios (hasta $n$ en el peor caso si todas las ventas son de la misma ciudad). |
+| `totalCiudadCadena` | **$O(n)$** | Crea 3 arreglos intermedios y clones de cada venta en el primer `map`. |
+| `ventasDelDia` | **$O(n)$** | `filter` devuelve un nuevo arreglo de hasta $n$ ventas en el peor caso. |
+| `totalPorCiudad` | **$O(n)$** en la implementación actual ($O(c)$ en el diccionario final) | La versión actual usa `ventas.filter(...)`, lo que crea un arreglo intermedio de hasta $n$ elementos ($O(n)$). El diccionario de salida guarda $c$ ciudades distintas ($O(c)$, acotado por un número pequeño de ciudades si se hace sin `filter` previo, o $O(n)$ si las ciudades fueran todas distintas). |
+| `unidadesPorProducto` | **$O(n)$** en la implementación actual ($O(p)$ en el diccionario final) | Usa `ventas.filter(...)` creando un arreglo intermedio de hasta $n$ ventas; el diccionario final tiene $p$ productos distintos ($O(p)$). |
+| `topProductosPorValor` | **$O(n)$** en la implementación actual ($O(p)$ en diccionario + arreglo de entradas) | Usa `ventas.filter(...)` ($O(n)$), luego un diccionario de $p$ productos y `Object.entries()` + `sort()` + `slice()` + `map()` de tamaño $p$ ($O(p)$). Si el catálogo de productos es fijo, el costo del ranking es pequeño, pero el `filter` previo consume $O(n)$. |
+| `clientesRecurrentes` | **$O(n)$** | El arreglo `recurrentes` puede almacenar hasta $n / 2$ clientes en el peor caso ($O(n)$). |
+
+### Decisión de diseño
+
+Se decide mantener **`totalCiudadUnaPasada`** como la implementación principal del motor para el cálculo por ciudad:
+
+- **Recursos**: En un servidor con memoria limitada como el del marketplace, evitar 3 arreglos intermedios y copias de objetos con `...venta` reduce la memoria adicional de $O(n)$ a $O(1)$ y casi triplica la velocidad (`0.75 ms` frente a `2.13 ms` con 10.000 ventas).
+- **Legibilidad**: Un `for...of` de 10 líneas con una condición clara sigue siendo muy fácil de leer y mantener, logrando un balance superior entre claridad y eficiencia en memoria.
