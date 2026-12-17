@@ -178,3 +178,62 @@ Las mediciones confirman exactamente las predicciones: al pasar de `100` a `1.00
 | `totalVendido` | $2n$ | **O(n)** | Un solo ciclo `for...of` (visita + validación por elemento). Creció exactamente $\times 10$ en cada salto (`200` → `2.000` → `20.000` → `200.000`). |
 | `ventaMayor` | $3n$ | **O(n)** | Un solo ciclo `for...of` (visita + validación + comparación de máximo). Creció $\times 10$ en cada salto (`300` → `3.000` → `30.000` → `300.000`). |
 | `totalPorCiudad` | $2n$ | **O(n)** | Un solo recorrido sobre las ventas con actualización en diccionario por clave. Creció $\times 10$ en cada salto (`200` → `2.000` → `20.000` → `200.000`). |
+
+
+---
+
+## MiniReto 6: El reporte que se volvió lento
+
+### Verificación con los datos del Día 1
+
+Al ejecutar `clientesRecurrentes(ventas)` con las 12 ventas iniciales de Café Origen devuelve:
+
+`[ 'C01', 'C02', 'C03' ]`
+
+### Traza manual con 5 ventas y generalización
+
+Tomando las primeras 5 ventas (`[C01, C02, C03, C01, C04]`):
+
+| Iteración externa (`i`) | Valores de `j` (`i + 1` hasta `4`) | Comparaciones | Coincidencia |
+| :---: | :--- | :---: | :--- |
+| `i = 0` (`C01`) | `j = 1, 2, 3, 4` | 4 | Sí en `j = 3` → agrega `C01` |
+| `i = 1` (`C02`) | `j = 2, 3, 4` | 3 | No |
+| `i = 2` (`C03`) | `j = 3, 4` | 2 | No |
+| `i = 3` (`C01`) | `j = 4` | 1 | No |
+| `i = 4` (`C04`) | — | 0 | No |
+
+- **Total con $n = 5$**: $4 + 3 + 2 + 1 = 10$ comparaciones.
+- **Generalización para $n$ ventas**:
+  $$\text{Comparaciones} = (n - 1) + (n - 2) + \dots + 1 = \frac{n(n - 1)}{2} = \frac{n^2 - n}{2}$$
+  Al eliminar constantes y términos de menor orden, la complejidad base de los ciclos anidados es **$O(n^2)$**.
+
+### Medición de tiempos reales (`node src/medir-recurrentes.js`)
+
+| `n` | Recurrentes encontrados | Tiempo medido (`console.time`) | Factor respecto al anterior |
+| ---: | ---: | ---: | :---: |
+| 1.000 | 263 | 4.97 ms | — |
+| 2.000 | 525 | 14.15 ms | $\times 2.85$ |
+| 4.000 | 1.056 | 49.72 ms | $\times 3.51$ |
+| 8.000 | 2.152 | 201.06 ms | $\times 4.04$ |
+| 16.000 | 4.309 | 808.31 ms | $\times 4.02$ |
+
+**Análisis**: A partir de `4.000` ventas (cuando el tiempo de cómputo domina sobre el calentamiento inicial de V8), cada vez que `n` se duplica ($\times 2$), el tiempo se multiplica aproximadamente por **4** ($2^2 = 4$), comportamiento característico de **$O(n^2)$**.
+
+### Estimaciones para 100.000 y 1.000.000 de ventas
+
+Tomando como base la medición de $n = 16.000$ ($808.31\text{ ms}$):
+
+- **Para `n = 100.000`**:
+  $$\text{Factor} = \left(\frac{100.000}{16.000}\right)^2 = 6.25^2 = 39.0625 \implies 808.31\text{ ms} \times 39.0625 \approx 31.575\text{ ms} \approx \mathbf{31.6\text{ segundos}}$$
+  Como la estimación fue menor a 2 minutos, se ejecutó la prueba real y tardó **43.58 segundos** (encontrando `26.676` clientes recurrentes). Fue incluso mayor a la estimación puramente cuadrática debido al costo creciente de `includes`.
+- **Para `n = 1.000.000`**:
+  - Con proyección cuadrática desde `n = 16.000`: $808.31\text{ ms} \times (1.000.000 / 16.000)^2 = 808.31\text{ ms} \times 3.906.25 \approx 3.157\text{ s} \approx \mathbf{52.6\text{ minutos}}$.
+  - Con proyección desde la medición real de `n = 100.000` ($43.58\text{ s} \times 100$): $\approx 4.358\text{ s} \approx \mathbf{72.6\text{ minutos}}$ (más de una hora).
+
+### Costo oculto: `recurrentes.includes(...)`
+
+Dentro del doble ciclo, cada vez que dos ventas coinciden en `cliente`, se ejecuta `!recurrentes.includes(ventas[i].cliente)`. El método `includes` hace una búsqueda lineal sobre el arreglo `recurrentes`. En el **peor caso** (por ejemplo, muchos clientes distintos que compran varias veces, de modo que `recurrentes` crece proporcionalmente a $n$), `includes` cuesta hasta $O(n)$ por coincidencia, lo que puede degradar la complejidad global de peor caso a **$O(n^3)$**. Esto explica por qué con `100.000` ventas (`26.676` recurrentes) el tiempo real superó la estimación puramente cuadrática.
+
+### Conclusión para la gerente (lenguaje de negocio)
+
+El reporte de clientes recurrentes se vuelve muy lento porque la forma en que busca repetidos es como tomar cada factura del año y compararla, una por una, contra todas las demás facturas del archivo. Con 12 facturas eso implica solo 66 comparaciones y es instantáneo; pero con 100.000 facturas implica casi 5.000 millones de comparaciones (tardando más de 43 segundos), y con un millón de ventas tomaría más de una hora. El problema no es la computadora ni el tamaño de los datos, sino el método de comparación manual; podemos cambiar la estrategia para revisar cada factura una sola vez y obtener el mismo resultado en menos de un segundo.
