@@ -302,3 +302,50 @@ Se decide mantener **`totalCiudadUnaPasada`** como la implementación principal 
 
 - **Observación recibida**: *“En la tabla de `RENDIMIENTO.md`, `topProductosPorValor` aparece como $O(n + p \log p)$, ¿no debería ser simplemente $O(n \log n)$ si ordena con `sort`?”*
 - **Respuesta documentada**: No es $O(n \log n)$ porque el `.sort()` **no ordena las `n` ventas**, sino las entradas del diccionario de productos únicos (`Object.entries(totales)`), cuyo tamaño es $p$ (la cantidad de productos distintos del catálogo, por ejemplo 5 u 8 productos). Por eso el recorrido de ventas cuesta $O(n)$ y el ordenamiento solo cuesta $O(p \log p)$. Como en Café Origen $p$ es muy pequeño y fijo respecto a $n$, en la práctica domina $O(n)$; solo llegaría a $O(n \log n)$ en un caso extremo teórico donde cada venta tuviera un producto completamente distinto ($p = n$). Se dejó explícito el desglose $O(n + p \log p)$ en `RENDIMIENTO.md` para mayor precisión técnica.
+
+
+---
+
+# Día 3: Estructuras Óptimas, Patrones Algorítmicos y v1.0
+
+## MiniReto 9: Clientes recurrentes en tiempo lineal (`Set` y `Map`)
+
+### Método de resolución en 6 fases
+
+1. **Entender el problema**:
+   - **Entrada**: Arreglo `ventas` de objetos con la propiedad `cliente` (string).
+   - **Salida**: Arreglo con los códigos únicos de clientes que aparecen **más de una vez** en `ventas` (sin repetir códigos en el resultado).
+   - **Restricción**: Procesar `100.000` ventas en menos de **1 segundo** (requisito del marketplace) sin mutar el arreglo original.
+2. **Ejemplos y casos borde**:
+   - Muestra del Día 1 (12 ventas) → `["C01", "C02", "C03"]`.
+   - Arreglo vacío `[]` → `[]`.
+   - Un solo registro `[{ cliente: "C01" }]` → `[]`.
+   - Todos los clientes distintos → `[]`.
+   - Un mismo cliente aparece 3 o más veces (`C01, C01, C01`) → `["C01"]` (no debe aparecer duplicado).
+3. **Fuerza bruta y su complejidad**:
+   - `clientesRecurrentes(ventas)` compara todos los pares `(i, j)` con dos ciclos anidados y usa `recurrentes.includes()` para evitar duplicados.
+   - **Complejidad**: $O(n^2)$ por los ciclos anidados (hasta $O(n^3)$ en el peor caso por `includes`), $O(n)$ en memoria. Con `100.000` ventas tardó `43.58 s`.
+4. **Idea de optimización**:
+   - Eliminar el segundo ciclo y `includes` usando tablas hash nativas (`Set` y `Map`), cuyas operaciones `has`, `add`, `get` y `set` cuestan **$O(1)$ promedio**.
+   - Con `Set`: llevar un conjunto `vistos` y un conjunto `recurrentes` en una sola pasada.
+   - Con `Map`: contar las compras por cliente en una pasada (`comprasPorCliente`) y filtrar los que tienen `compras > 1` en una segunda pasada sobre las claves únicas.
+5. **Implementación**:
+   - Se implementaron `clientesRecurrentesSet(ventas)`, `comprasPorCliente(ventas)` y `clientesRecurrentesMap(ventas)` en `src/analitica.js`.
+6. **Pruebas y medición (`node src/comparar-recurrentes.js`)**:
+   - Equivalencia comparando arreglos ordenados con Día 1 (12 ventas): **`OK`** (`['C01', 'C02', 'C03']`).
+   - Equivalencia comparando arreglos ordenados con `5.000` ventas generadas (`1.353` recurrentes): **`OK`**.
+
+### Comparativa de tiempos reales
+
+| `n` | Recurrentes | Original ($O(n^2)$) | `clientesRecurrentesSet` ($O(n)$) | `clientesRecurrentesMap` ($O(n)$) |
+| ---: | ---: | ---: | ---: | ---: |
+| 1.000 | 271 | `2.52 ms` | `0.13 ms` | `0.14 ms` |
+| 10.000 | 2.671 | `309.49 ms` | `1.54 ms` | `2.26 ms` |
+| 100.000 | 26.651 | `43.580 ms` (`43.58 s`) | `16.51 ms` | `18.69 ms` |
+
+- Al multiplicar `n` por 10 (`1.000` → `10.000` → `100.000`), las versiones con `Set` y `Map` crecen de forma **lineal** (~10× por salto), mientras la original creció de forma cuadrática (>120× entre 1.000 y 10.000).
+- Con `100.000` ventas, `Set` (`16.51 ms`) y `Map` (`18.69 ms`) son más de **2.300 veces más rápidas** y cumplen ampliamente el objetivo de menos de `1 segundo`.
+
+### Intercambio tiempo vs. memoria (*time–space tradeoff*)
+
+La optimización cambia tiempo de CPU por memoria adicional **$O(n)$**: tanto `Set` (`vistos` + `recurrentes`) como `Map` (`conteo`) almacenan en RAM una entrada por cada cliente distinto (en el peor caso, hasta $n$ clientes). Este uso de memoria es completamente asumible y muy inferior a bloquear el procesador durante decenas de segundos o minutos; además, `comprasPorCliente(ventas)` aporta valor adicional al permitir consultar cuántas compras hizo cada cliente sin recalcular.
