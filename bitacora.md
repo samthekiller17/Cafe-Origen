@@ -462,3 +462,25 @@ Primero se ordena una copia del catálogo de menor a mayor precio (sin mutar `ca
 | `mejorSemanaBruta` | **$O(n \cdot k)$** | **$O(1)$** | Para cada una de las $n - k + 1$ posiciones recalcula la suma completa de $k$ elementos. |
 | `mejorSemana` | **$O(n)$** | **$O(1)$** | Calcula la primera ventana en $O(k)$ y luego avanza $n - k$ pasos con solo 1 suma y 1 resta por paso ($O(k + n - k) = O(n)$). |
 | `parMasCercano` | **$O(n \log n)$** | **$O(n)$** | Copia y ordena el arreglo con `.sort()` en $O(n \log n)$ (espacio $O(n)$ por la copia inmutable), y luego el barrido con dos punteros recorre como máximo $n - 1$ pasos ($O(n)$). Domina el término mayor: $O(n \log n + n) = O(n \log n)$. |
+
+
+---
+
+## MiniReto 12: Cierre de la semana — Lanzamiento Café Origen v1.0
+
+### Resumen de los 12 MiniRetos y estrategias aplicadas
+
+| MiniReto | Qué se construyó | Estrategia / Técnica aplicada |
+| :---: | :--- | :--- |
+| **1** | Repositorio, `src/datos.js`, `src/explorar.js`, diccionario de datos y casos borde | Análisis exploratorio previo al cálculo; preservar los datos originales y documentar decisiones de limpieza. |
+| **2** | `valorVenta`, `totalVendido`, `unidadesVendidas`, `ventaMayor`, `ticketPromedio`, `ventasPorCiudad` | Ciclos manuales `for...of`, patrones contador/acumulador/máximo, normalización (`trim().toLowerCase()`) y protección ante `[]`. |
+| **3** | `totalVendidoM`, `unidadesVendidasM`, `ventasPorCiudadM`, `totalPorCiudad`, `unidadesPorProducto`, `topProductosPorValor` y `src/verificar.js` | Métodos declarativos (`filter`, `map`, `reduce`), diccionarios, ordenamiento inmutable (`Object.entries` + `sort` + `slice`) y verificación automatizada ciclo vs. método. |
+| **4** | `src/reporte.js` v0.1, `ventasDelDia`, depuración de `Bogotá` duplicada y `NaN` en `ticketPromedio` | Integración modular, formateo COP (`toLocaleString("es-CO")`) y depuración sistemática (síntoma → hipótesis → prueba → causa → corrección). |
+| **5** | `src/generador.js`, `primeraVenta`, funciones instrumentadas con contador y `src/medir.js` | Generación sintética de `n` ventas y conteo empírico de operaciones para validar `O(1)` vs. `O(n)`. |
+| **6** | `clientesRecurrentes` ($O(n^2)$) y `src/medir-recurrentes.js` | Medición real con tamaños que se duplican (`1.000` a `16.000` y `100.000`), detección del costo oculto de `includes` ($O(n^3)$ peor caso) y proyección matemática. |
+| **7** | `totalCiudadCadena`, `totalCiudadUnaPasada` y `src/comparar-ciudad.js` | Análisis de complejidad espacial y simplificación $O(4n) = O(n)$; eliminación de 3 arreglos intermedios para bajar a espacio $O(1)$. |
+| **8** | `RENDIMIENTO.md` v0.2 y respuesta de revisión de pares | Documentación basada en evidencia medida, proyección a `1.000.000`, priorización de riesgos y diseño del plan de optimización antes de codificar. |
+| **9** | `clientesRecurrentesSet`, `comprasPorCliente`, `clientesRecurrentesMap` y `src/comparar-recurrentes.js` | Método de resolución en 6 fases; intercambio tiempo-memoria con `Set` y `Map` ($O(1)$ promedio) reduciendo `100.000` ventas de `43.58 s` a `16.51 ms`. |
+| **10** | `src/catalogo.js`, `comboRegaloBruto`, `comboRegalo`, `productoEstrellaPorCiudad`, `primerClienteUnico` y `src/probar-combos-frecuencias.js` | Patrón de complementos (`valor - precio`) en una pasada con `Map` ($O(m)$) y conteo de frecuencias con `Map` ($O(n)$). |
+| **11** | `ventasDiarias`, `mejorSemanaBruta`, `mejorSemana`, `parMasCercano` y `src/probar-ventana-punteros.js` | Ventana deslizante de tamaño fijo ($O(n)$, eliminando dependencia de $k$) y dos punteros desde extremos sobre arreglo ordenado ($O(n \log n)$). |
+| **12** | `src/reporte.js` v1.0 con `process.argv`, comparativa v0.1 vs. v1.0 en `RENDIMIENTO.md`, `README.md` de producto y cierre de bitácora | Integración sin ninguna función $O(n^2)$: el reporte completo con `100.000` ventas bajó de `41.49 s` (v0.1) a **`87.86 ms`** (v1.0), **472× más rápido**. |
