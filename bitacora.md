@@ -142,3 +142,39 @@ Para ordenar el ranking se usa `Object.entries()` para convertir el diccionario 
 - **Prueba realizada**: Ejecutar `ticketPromedio([])`.
 - **Causa**: No se validaba que existieran ventas válidas antes de dividir.
 - **Corrección**: Si la cantidad de ventas válidas es `0`, la función devuelve `0`.
+
+
+---
+
+# Día 2: Medición y Análisis de Rendimiento
+
+## MiniReto 5: ¿Cuánto cuesta cada reporte?
+
+### Predicciones antes de medir
+
+Si el tamaño de entrada `n` se multiplica por 10:
+
+- **`primeraVenta(ventas)`**: El número de operaciones **no cambia** (se mantiene en 1), porque accede directamente al índice `0` sin recorrer el arreglo.
+- **`totalVendido(ventas)`**: El número de operaciones se **multiplica por 10**, ya que recorre cada venta una vez para validarla y acumular su valor.
+- **`ventaMayor(ventas)`**: El número de operaciones se **multiplica por 10**, porque recorre todo el arreglo comparando cada venta válida contra el máximo actual.
+- **`totalPorCiudad(ventas)`**: El número de operaciones se **multiplica por 10**, ya que recorre cada registro una sola vez y actualiza el acumulador en un objeto diccionario en tiempo constante.
+
+### Resultados medidos (`node src/medir.js`)
+
+| `n` | `primeraVenta` | `totalVendido` | `ventaMayor` | `totalPorCiudad` |
+| ---: | ---: | ---: | ---: | ---: |
+| 100 | 1 | 200 | 300 | 200 |
+| 1.000 | 1 | 2.000 | 3.000 | 2.000 |
+| 10.000 | 1 | 20.000 | 30.000 | 20.000 |
+| 100.000 | 1 | 200.000 | 300.000 | 200.000 |
+
+### Comparación con predicciones y clasificación Big O
+
+Las mediciones confirman exactamente las predicciones: al pasar de `100` a `1.000`, luego a `10.000` y a `100.000` (cada paso $\times 10$), las funciones con ciclo multiplican sus operaciones exactamente por 10, mientras que `primeraVenta` permanece constante en `1`.
+
+| Función | Fórmula aproximada | Complejidad | Justificación (código y números) |
+| :--- | :--- | :---: | :--- |
+| `primeraVenta` | $1$ | **O(1)** | Accede directo a `ventas[0]`; hizo `1` operación tanto con `100` como con `100.000` registros. |
+| `totalVendido` | $2n$ | **O(n)** | Un solo ciclo `for...of` (visita + validación por elemento). Creció exactamente $\times 10$ en cada salto (`200` → `2.000` → `20.000` → `200.000`). |
+| `ventaMayor` | $3n$ | **O(n)** | Un solo ciclo `for...of` (visita + validación + comparación de máximo). Creció $\times 10$ en cada salto (`300` → `3.000` → `30.000` → `300.000`). |
+| `totalPorCiudad` | $2n$ | **O(n)** | Un solo recorrido sobre las ventas con actualización en diccionario por clave. Creció $\times 10$ en cada salto (`200` → `2.000` → `20.000` → `200.000`). |

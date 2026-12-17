@@ -324,6 +324,61 @@ function ventasDelDia(ventas, fecha) {
   );
 }
 
+// ============================================================================
+// MINIRRETO 5: Función O(1) y versiones instrumentadas con contador
+// ============================================================================
+
+function primeraVenta(ventas, contador) {
+  if (contador) contador.operaciones++;
+  return ventas.length > 0 ? ventas[0] : null;
+}
+
+function totalVendidoContado(ventas, contador) {
+  let total = 0;
+
+  for (const venta of ventas) {
+    if (contador) contador.operaciones++; // visita al elemento
+    if (contador) contador.operaciones++; // comparación cantidad > 0
+    if (venta.cantidad > 0) {
+      total += valorVenta(venta);
+    }
+  }
+
+  return total;
+}
+
+function ventaMayorContado(ventas, contador) {
+  let mayor = null;
+
+  for (const venta of ventas) {
+    if (contador) contador.operaciones++; // visita al elemento
+    if (contador) contador.operaciones++; // comparación cantidad > 0
+    if (venta.cantidad > 0) {
+      if (contador) contador.operaciones++; // comparación con mayor actual
+      if (mayor === null || valorVenta(venta) > valorVenta(mayor)) {
+        mayor = venta;
+      }
+    }
+  }
+
+  return mayor;
+}
+
+function totalPorCiudadContado(ventas, contador) {
+  const totales = {};
+
+  for (const venta of ventas) {
+    if (contador) contador.operaciones++; // visita al elemento
+    if (contador) contador.operaciones++; // comparación cantidad > 0
+    if (venta.cantidad > 0) {
+      const ciudad = normalizarCiudad(venta.ciudad);
+      totales[ciudad] = (totales[ciudad] || 0) + valorVenta(venta);
+    }
+  }
+
+  return totales;
+}
+
 module.exports = {
   valorVenta,
   totalVendido,
@@ -338,4 +393,8 @@ module.exports = {
   unidadesPorProducto,
   topProductosPorValor,
   ventasDelDia,
+  primeraVenta,
+  totalVendidoContado,
+  ventaMayorContado,
+  totalPorCiudadContado,
 };
