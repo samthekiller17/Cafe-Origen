@@ -397,3 +397,68 @@ La optimización cambia tiempo de CPU por memoria adicional **$O(n)$**: tanto `S
 | `comboRegalo` | **$O(m)$** (lineal en el catálogo) | **$O(m)$** | Recorre el catálogo una sola vez con búsquedas e inserciones $O(1)$ en un `Map`. |
 | `productoEstrellaPorCiudad` | **$O(n)$** | **$O(c \cdot p)$** (acotado por $O(n)$) | Recorre las $n$ ventas una vez actualizando mapas en $O(1)$, y luego recorre a lo sumo $c \cdot p \le n$ pares ciudad-producto para hallar el máximo de cada ciudad. |
 | `primerClienteUnico` | **$O(n)$** | **$O(n)$** | Dos recorridos secuenciales sobre las $n$ ventas ($O(2n) = O(n)$) usando un `Map` con a lo sumo $n$ clientes distintos. |
+
+
+---
+
+## MiniReto 11: La mejor racha y el presupuesto exacto
+
+### Ventana deslizante (`mejorSemanaBruta` vs. `mejorSemana`)
+
+#### Dibujo de las tres primeras posiciones de la ventana ($k = 7$ en septiembre)
+
+```text
+Posición 1 (días 1..7, índice 0):
+[320, 410, 280, 390, 510, 620, 700] 300, 290, ...
+Total = 320 + 410 + 280 + 390 + 510 + 620 + 700 = 3.230 (miles = $3.230.000)
+
+Posición 2 (días 2..8, índice 1):  sale 320, entra 300
+ 320 [410, 280, 390, 510, 620, 700, 300] 290, ...
+Total = 3.230 - 320 + 300 = 3.210 (miles = $3.210.000)
+
+Posición 3 (días 3..9, índice 2):  sale 410, entra 290
+ 320, 410 [280, 390, 510, 620, 700, 300, 290] ...
+Total = 3.210 - 410 + 290 = 3.090 (miles = $3.090.000)
+```
+
+#### Resultados y tiempos (`node src/probar-ventana-punteros.js`)
+
+- **Mejor semana de septiembre ($k = 7$)**:
+  - **Día de inicio**: **Día 24** (índice `23`, días 24 al 30: `[440, 500, 590, 650, 720, 400, 370]`).
+  - **Total máximo**: **`3.670`** miles de pesos (**`$3.670.000`**).
+  - Coincidencia entre `mejorSemanaBruta` y `mejorSemana`: **`OK`**.
+  - Caso borde `k > días`: devuelve `null`.
+- **Comparación con `100.000` días aleatorios**:
+  - Con `k = 7`: Bruta `1.982 ms` vs. Ventana `1.368 ms` (`OK`).
+  - Con `k = 365`: Bruta `21.923 ms` vs. Ventana **`0.145 ms`** (`OK`, ~151× más rápida porque la ventana no depende de `k`).
+
+### Dos punteros (`parMasCercano`)
+
+Primero se ordena una copia del catálogo de menor a mayor precio (sin mutar `catalogo`):
+
+`[0: Filtros (18k), 1: Nariño (26k), 2: Taza (35k), 3: Huila 500g (42k), 4: Sierra (45k), 5: Huila 1kg (79k), 6: Prensa (95k), 7: Molino (120k)]`
+
+#### Traza de punteros para presupuesto = `$100.000`
+
+| Paso | `izq` (producto / precio) | `der` (producto / precio) | Suma | ¿`<= 100.000`? | Mejor suma | Movimiento y razón |
+| :---: | :--- | :--- | ---: | :---: | ---: | :--- |
+| 1 | `0` (Filtros, `18.000`) | `7` (Molino, `120.000`) | `138.000` | No | — | `der--` (suma excede el presupuesto; hay que reducirla) |
+| 2 | `0` (Filtros, `18.000`) | `6` (Prensa, `95.000`) | `113.000` | No | — | `der--` (suma aún excede `$100.000`) |
+| 3 | `0` (Filtros, `18.000`) | `5` (Huila 1 kg, `79.000`) | `97.000` | **Sí** | **`97.000`** | Guarda mejor par; `izq++` para intentar acercarse más a `$100.000` |
+| 4 | `1` (Nariño, `26.000`) | `5` (Huila 1 kg, `79.000`) | `105.000` | No | `97.000` | `der--` (suma supera `$100.000`) |
+| 5 | `1` (Nariño, `26.000`) | `4` (Sierra, `45.000`) | `71.000` | Sí | `97.000` | No supera `97.000`; `izq++` para aumentar la suma |
+| 6 | `2` (Taza, `35.000`) | `4` (Sierra, `45.000`) | `80.000` | Sí | `97.000` | No supera `97.000`; `izq++` para aumentar la suma |
+| 7 | `3` (Huila 500 g, `42.000`) | `4` (Sierra, `45.000`) | `87.000` | Sí | `97.000` | No supera `97.000`; `izq++` → `izq === der` (fin) |
+
+- **Pruebas**:
+  - Presupuesto `$100.000` → **`Filtros de papel x100 ($18.000) + Origen Huila 1 kg ($79.000) = $97.000`**.
+  - Presupuesto `$140.000` → **`Origen Sierra 500 g ($45.000) + Prensa francesa ($95.000) = $140.000`**.
+  - Presupuesto `$40.000` → **`null`** (el par más barato cuesta `$44.000`).
+
+### Clasificación de complejidad
+
+| Función | Tiempo | Espacio | Justificación |
+| :--- | :---: | :---: | :--- |
+| `mejorSemanaBruta` | **$O(n \cdot k)$** | **$O(1)$** | Para cada una de las $n - k + 1$ posiciones recalcula la suma completa de $k$ elementos. |
+| `mejorSemana` | **$O(n)$** | **$O(1)$** | Calcula la primera ventana en $O(k)$ y luego avanza $n - k$ pasos con solo 1 suma y 1 resta por paso ($O(k + n - k) = O(n)$). |
+| `parMasCercano` | **$O(n \log n)$** | **$O(n)$** | Copia y ordena el arreglo con `.sort()` en $O(n \log n)$ (espacio $O(n)$ por la copia inmutable), y luego el barrido con dos punteros recorre como máximo $n - 1$ pasos ($O(n)$). Domina el término mayor: $O(n \log n + n) = O(n \log n)$. |

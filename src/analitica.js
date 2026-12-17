@@ -562,6 +562,96 @@ function primerClienteUnico(ventas) {
   return null;
 }
 
+// ============================================================================
+// MINIRRETO 11: Ventana deslizante (mejorSemana) y dos punteros (parMasCercano)
+// ============================================================================
+
+function mejorSemanaBruta(dias, k) {
+  if (!Array.isArray(dias) || k <= 0 || k > dias.length) {
+    return null;
+  }
+
+  let mejorTotal = -Infinity;
+  let mejorIndice = 0;
+
+  for (let i = 0; i <= dias.length - k; i++) {
+    let suma = 0;
+    for (let j = i; j < i + k; j++) {
+      suma += dias[j];
+    }
+    if (suma > mejorTotal) {
+      mejorTotal = suma;
+      mejorIndice = i;
+    }
+  }
+
+  return {
+    indiceInicio: mejorIndice,
+    diaInicio: mejorIndice + 1,
+    total: mejorTotal,
+  };
+}
+
+function mejorSemana(dias, k) {
+  if (!Array.isArray(dias) || k <= 0 || k > dias.length) {
+    return null;
+  }
+
+  let sumaVentana = 0;
+  for (let i = 0; i < k; i++) {
+    sumaVentana += dias[i];
+  }
+
+  let mejorTotal = sumaVentana;
+  let mejorIndice = 0;
+
+  for (let i = k; i < dias.length; i++) {
+    sumaVentana = sumaVentana + dias[i] - dias[i - k];
+    if (sumaVentana > mejorTotal) {
+      mejorTotal = sumaVentana;
+      mejorIndice = i - k + 1;
+    }
+  }
+
+  return {
+    indiceInicio: mejorIndice,
+    diaInicio: mejorIndice + 1,
+    total: mejorTotal,
+  };
+}
+
+function parMasCercano(precios, presupuesto) {
+  if (!Array.isArray(precios) || precios.length < 2) {
+    return null;
+  }
+
+  const esObjeto = typeof precios[0] === "object" && precios[0] !== null;
+  const valorDe = (item) => (esObjeto ? item.precio : item);
+
+  const ordenados = [...precios].sort((a, b) => valorDe(a) - valorDe(b));
+
+  let izquierda = 0;
+  let derecha = ordenados.length - 1;
+  let mejorSuma = -1;
+  let mejorPar = null;
+
+  while (izquierda < derecha) {
+    const suma = valorDe(ordenados[izquierda]) + valorDe(ordenados[derecha]);
+
+    if (suma <= presupuesto) {
+      if (suma > mejorSuma) {
+        mejorSuma = suma;
+        mejorPar = [ordenados[izquierda], ordenados[derecha]];
+      }
+      izquierda++;
+    } else {
+      derecha--;
+    }
+  }
+
+  return mejorPar;
+}
+
 module.exports = {
   valorVenta,
   totalVendido,
@@ -590,4 +680,7 @@ module.exports = {
   comboRegalo,
   productoEstrellaPorCiudad,
   primerClienteUnico,
+  mejorSemanaBruta,
+  mejorSemana,
+  parMasCercano,
 };
